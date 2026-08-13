@@ -3,11 +3,9 @@
 #
 # Notes:
 #   - Mirrors the structure of fpgafw/mod/bsp/bsp_fmc1z7io.
-#   - The Zynq UltraScale+ MPSoC PS configuration in tcl/bd_ps_cell.tcl is a
-#     PLACEHOLDER. It must be replaced with a real IP integrator export
-#     (File > Export Block Design > Export as Tcl, after applying the Kria
-#     board preset to the zynq_ultra_ps_e IP) before this module will produce
-#     working hardware.
+#   - tcl/bd_ps_cell.tcl is AMD's own Kria KR260 starter-kit default design
+#     (PS8 + BRAM scratch memory + AXI GPIO + reset + address map), exported
+#     from Vivado's IP integrator - not a placeholder.
 # --------------------------------------------------------------------------- #
 
 setName "bsp_kria260"                     ; # Name of the module

@@ -1,28 +1,24 @@
 # --------------------------------------------------------------------------- #
 # @brief: Top-level block-design assembly for the Kria KR260 BSP.
 #
-# Sourced from module.tcl::doOnCreate after `board_part` has been set, so
-# `create_bd_cell`/board-preset lookups resolve against the Kria SOM board
-# files.
+# Sourced from module.tcl::doOnCreate after `board_part`/`board_connections`
+# have been set, so board-preset lookups in bd_ps_cell.tcl resolve against
+# the real Kria SOM + KR260 carrier.
 # --------------------------------------------------------------------------- #
 
 variable Config
 
-set design_name "bd_kria260"
-create_bd_design $design_name
-current_bd_design $design_name
-
-# Adds and configures the PS (zynq_ultra_ps_e) and any board-level clocking
-# cells. See that file's header for how to (re)generate its contents.
+# Builds, validates, and saves the block design itself (PS8 + BRAM scratch
+# memory + AXI GPIO + reset + address map). Creates a BD named
+# "kria_starter_kit" - see that file's header for provenance.
 source -notrace ./bd_ps_cell.tcl
 
-# TODO: instantiate/connect an AXI interconnect from the PS's M_AXI_HPM0_FPD
-# (or similar) master port here once child modules need to be attached as
-# memory-mapped AXI peripherals.
+set design_name "kria_starter_kit"
 
-regenerate_bd_layout
-validate_bd_design
-save_bd_design
+# TODO: once module_a (or other PL peripherals) need to be memory-mapped,
+# bump axi_smc's CONFIG.NUM_MI in bd_ps_cell.tcl, connect a new M0x_AXI to
+# the peripheral, and add an assign_bd_address entry for it - same pattern
+# already used there for axi_bram_ctrl_0 and axi_gpio_0.
 
 make_wrapper -files [get_files $design_name.bd] -top
 add_files -norecurse \

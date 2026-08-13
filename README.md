@@ -1,23 +1,23 @@
 # Kria KR260 Board Support Package
 
-## Status: scaffold only, not yet functional
-
 This repo mirrors the structure of [fpgafw/mod/bsp/bsp_fmc1z7io](https://gitlab.desy.de/fpgafw/mod/bsp/bsp_fmc1z7io)
 for the AMD/Xilinx Kria KR260 (K26 SOM, `xck26-sfvc784-2LV-c`).
 
-**`tcl/bd_ps_cell.tcl` is a placeholder and will raise a Tcl error if sourced
-as-is.** It needs a real Zynq UltraScale+ MPSoC (`zynq_ultra_ps_e`) block
-design export from Vivado before this BSP will build. See the comment header
-in that file for the exact steps (apply the Kria board preset in the IP
-integrator GUI, then export the block design as Tcl).
+`tcl/bd_ps_cell.tcl` is AMD's own Kria KR260 starter-kit default design
+(PS8 + AXI-BRAM scratch memory + AXI GPIO on the SOM240_1 PMOD1 connector +
+reset + address map), exported as-is from Vivado's IP integrator - not a
+placeholder. To add more PL peripherals (e.g. `module_a`) as AXI-mapped
+slaves, bump `axi_smc`'s `CONFIG.NUM_MI`, connect a new `M0x_AXI`, and add
+an `assign_bd_address` entry - see the TODO in `bd_bsp.tcl`.
 
 ## Repository structure
 
-- `tcl/module.tcl` - fwk module entry point. Sets `board_part` for the Kria
-  SOM and sources `bd_bsp.tcl` during `doOnCreate`.
-- `tcl/bd_bsp.tcl` - top-level block-design assembly (creates the BD,
-  sources the PS cell config, wraps it for synthesis).
-- `tcl/bd_ps_cell.tcl` - PS + clocking IP configuration. **Placeholder.**
+- `tcl/module.tcl` - fwk module entry point. Sets `board_part` (SOM) and
+  `board_connections` (KR260 carrier) and sources `bd_bsp.tcl` during
+  `doOnCreate`.
+- `tcl/bd_bsp.tcl` - sources `bd_ps_cell.tcl` to build the block design,
+  then wraps it for synthesis.
+- `tcl/bd_ps_cell.tcl` - the exported PS8 + peripherals block design.
 - `doc/board_files/` - drop Kria board-definition files here only if they
   are not already installed alongside your Vivado install.
 - `src/fw/hdl`, `src/fw/cstr` - reserved for BSP wrapper VHDL / constraints,
