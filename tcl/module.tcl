@@ -16,7 +16,13 @@ setName "bsp_kria260"                     ; # Name of the module
 setConfig CFG_FPGA_DEVICE "xck26"          ; # K26 SOM device.
 setConfig CFG_FPGA_PACKAGE "sfvc784"       ; # Package.
 setConfig CFG_FPGA_SPEED_GRADE "2LV"       ; # Speed grade.
-setConfig CFG_BOARD_PART "xilinx.com:kr260_som:part0:1.1" ; # TODO: confirm against your installed board-file version.
+setConfig CFG_BOARD_PART "xilinx.com:kr260:part0:1.1"
+                                            ; # TODO: verify exact string + version against your Vivado install:
+                                            ;   `get_board_parts -filter {NAME =~ "*kr260*"}` in the Tcl console.
+                                            ; NOTE: this must be the combined SOM+carrier ("kr260"/starter-kit) board,
+                                            ; NOT the SOM-only "kr260_som" board - the SOM-only one leaves board
+                                            ; automation blind to the carrier's PMODs/RPi header/USB/etc, so
+                                            ; "Apply Board Preset" would only wire up PS/DDR, not carrier I/O.
 setConfig CFG_TOOL_VERSION "2024.2"        ; # Vivado version target.
 
 proc doOnInit {} {

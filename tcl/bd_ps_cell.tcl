@@ -11,9 +11,11 @@
 #      the bd_kria260 block design already exists (empty) in the opened
 #      project's Sources tab.
 #   2. Open bd_kria260, add a "Zynq UltraScale+ MPSoC" IP.
-#   3. Click "Run Block Automation" and apply the board preset - this fills
-#      in correct MIO muxing, DDR controller, and default clocking for the
-#      real K26 SOM instead of guessed values.
+#   3. Click "Run Block Automation" and apply the board preset - as long as
+#      CFG_BOARD_PART in module.tcl points at the combined SOM+carrier board
+#      (not the SOM-only one), this fills in correct MIO muxing, DDR
+#      controller, clocking, AND carrier-side I/O (PMODs/RPi header/USB/etc)
+#      instead of guessed values or SOM-only defaults.
 #   4. Add/configure any additional clocking wizard or reset cells you need.
 #   5. Validate + save the block design (Ctrl+S).
 #   6. File > Export > Export Block Design... > Export as Tcl, and paste the
