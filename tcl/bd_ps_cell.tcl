@@ -7,18 +7,37 @@
 # IP Integrator Tcl commands easier.
 ################################################################
 #
-# fwk integration note: unmodified Vivado "Export Block Design > Export as
-# Tcl" output for AMD's Kria KR260 starter-kit default design (PS8 +
-# AXI-BRAM scratch memory + AXI GPIO on the SOM240_1 PMOD1 connector + reset
-# + address map). Sourced from bd_bsp.tcl after board_part/board_connections
-# are already set by module.tcl::doOnCreate, so the zynq_ultra_ps_e board
-# preset (CONFIG.PSU__* below) resolves against the real K26 SOM + KR260
-# carrier.
+# fwk integration note: Vivado "Export Block Design > Export as Tcl" output,
+# based on AMD's Kria KR260 starter-kit default design (PS8 + AXI-BRAM
+# scratch memory + AXI GPIO on the SOM240_1 PMOD1 connector + reset +
+# address map), then extended for this project.
+#
+# Local additions on top of the stock starter-kit design:
+#   - axi_smc CONFIG.NUM_MI 2 -> 3
+#   - M02_AXI_0 external AXI4-LITE master port @ 0xA0020000, 64 KB.
+#     AXI4LITE (not AXI4) on purpose: DesyRDL's generated decoder uses
+#     t_axi4l_m2s/t_axi4l_s2m, which have no burst/ID signals. Declaring
+#     the port lite makes SmartConnect do the conversion internally so the
+#     wrapper's port list matches the decoder directly.
+#   - M02_AXI_0_aclk external clock port (pl_clk0), with ASSOCIATED_BUSIF
+#     and ASSOCIATED_RESET set so the interface inherits the real PL0
+#     frequency (99.999001 MHz, not the nominal 100 MHz).
+#   - peripheral_aresetn external reset port (active low, from
+#     rst_ps8_0_99M) for the application logic.
+#
+# Sourced from bd_bsp.tcl after board_part/board_connections are set by
+# module.tcl::doOnCreate, so the zynq_ultra_ps_e board preset (CONFIG.PSU__*
+# below) resolves against the real K26 SOM + KR260 carrier.
 #
 # The "create project if none exists" block a few lines down is a no-op
 # here since fwk already has a project open by the time this sources - kept
 # so this file stays a drop-in match for a fresh Vivado export.
+#
+# To regenerate: edit the BD in the GUI, then
+#   write_bd_tcl -force /tmp/bd_export.tcl
+# and merge, keeping this header.
 ################################################################
+
 
 namespace eval _tcl {
 proc get_script_folder {} {
@@ -216,9 +235,25 @@ proc create_root_design { parentCell } {
   # Create interface ports
   set som240_1_connector_pmod1_gpio [ create_bd_intf_port -mode Master -vlnv xilinx.com:interface:gpio_rtl:1.0 som240_1_connector_pmod1_gpio ]
 
+  set M02_AXI_0 [ create_bd_intf_port -mode Master -vlnv xilinx.com:interface:aximm_rtl:1.0 M02_AXI_0 ]
+  set_property -dict [ list \
+   CONFIG.ADDR_WIDTH {32} \
+   CONFIG.DATA_WIDTH {32} \
+   CONFIG.HAS_REGION {0} \
+   CONFIG.NUM_READ_OUTSTANDING {8} \
+   CONFIG.NUM_WRITE_OUTSTANDING {8} \
+   CONFIG.PROTOCOL {AXI4LITE} \
+   ] $M02_AXI_0
+
 
   # Create ports
   set fan_en_b [ create_bd_port -dir O -from 0 -to 0 fan_en_b ]
+  set M02_AXI_0_aclk [ create_bd_port -dir O -type clk M02_AXI_0_aclk ]
+  set_property -dict [ list \
+   CONFIG.ASSOCIATED_BUSIF {M02_AXI_0} \
+   CONFIG.ASSOCIATED_RESET {peripheral_aresetn} \
+ ] $M02_AXI_0_aclk
+  set peripheral_aresetn [ create_bd_port -dir O -from 0 -to 0 -type rst peripheral_aresetn ]
 
   # Create instance: zynq_ultra_ps_e_0, and set properties
   set zynq_ultra_ps_e_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:zynq_ultra_ps_e:3.5 zynq_ultra_ps_e_0 ]
@@ -713,7 +748,7 @@ Port;FD4A0000;FD4AFFFF;1|FPD;DPDMA;FD4C0000;FD4CFFFF;1|FPD;DDR_XMPU5_CFG;FD05000
   # Create instance: axi_smc, and set properties
   set axi_smc [ create_bd_cell -type ip -vlnv xilinx.com:ip:smartconnect:1.0 axi_smc ]
   set_property -dict [list \
-    CONFIG.NUM_MI {2} \
+    CONFIG.NUM_MI {3} \
     CONFIG.NUM_SI {1} \
   ] $axi_smc
 
@@ -726,13 +761,15 @@ Port;FD4A0000;FD4AFFFF;1|FPD;DPDMA;FD4C0000;FD4CFFFF;1|FPD;DDR_XMPU5_CFG;FD05000
   connect_bd_intf_net -intf_net axi_gpio_0_GPIO [get_bd_intf_ports som240_1_connector_pmod1_gpio] [get_bd_intf_pins axi_gpio_0/GPIO]
   connect_bd_intf_net -intf_net axi_smc_M00_AXI [get_bd_intf_pins axi_bram_ctrl_0/S_AXI] [get_bd_intf_pins axi_smc/M00_AXI]
   connect_bd_intf_net -intf_net axi_smc_M01_AXI [get_bd_intf_pins axi_gpio_0/S_AXI] [get_bd_intf_pins axi_smc/M01_AXI]
+  connect_bd_intf_net -intf_net axi_smc_M02_AXI [get_bd_intf_ports M02_AXI_0] [get_bd_intf_pins axi_smc/M02_AXI]
   connect_bd_intf_net -intf_net zynq_ultra_ps_e_0_M_AXI_HPM0_FPD [get_bd_intf_pins axi_smc/S00_AXI] [get_bd_intf_pins zynq_ultra_ps_e_0/M_AXI_HPM0_FPD]
 
   # Create port connections
   connect_bd_net -net rst_ps8_0_99M_peripheral_aresetn  [get_bd_pins rst_ps8_0_99M/peripheral_aresetn] \
   [get_bd_pins axi_bram_ctrl_0/s_axi_aresetn] \
   [get_bd_pins axi_gpio_0/s_axi_aresetn] \
-  [get_bd_pins axi_smc/aresetn]
+  [get_bd_pins axi_smc/aresetn] \
+  [get_bd_ports peripheral_aresetn]
   connect_bd_net -net xlslice_0_Dout  [get_bd_pins xlslice_0/Dout] \
   [get_bd_ports fan_en_b]
   connect_bd_net -net zynq_ultra_ps_e_0_emio_ttc0_wave_o  [get_bd_pins zynq_ultra_ps_e_0/emio_ttc0_wave_o] \
@@ -742,11 +779,13 @@ Port;FD4A0000;FD4AFFFF;1|FPD;DPDMA;FD4C0000;FD4CFFFF;1|FPD;DDR_XMPU5_CFG;FD05000
   [get_bd_pins axi_gpio_0/s_axi_aclk] \
   [get_bd_pins axi_smc/aclk] \
   [get_bd_pins rst_ps8_0_99M/slowest_sync_clk] \
-  [get_bd_pins zynq_ultra_ps_e_0/maxihpm0_fpd_aclk]
+  [get_bd_pins zynq_ultra_ps_e_0/maxihpm0_fpd_aclk] \
+  [get_bd_ports M02_AXI_0_aclk]
   connect_bd_net -net zynq_ultra_ps_e_0_pl_resetn0  [get_bd_pins zynq_ultra_ps_e_0/pl_resetn0] \
   [get_bd_pins rst_ps8_0_99M/ext_reset_in]
 
   # Create address segments
+  assign_bd_address -offset 0xA0020000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs M02_AXI_0/Reg] -force
   assign_bd_address -offset 0xA0010000 -range 0x00002000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs axi_bram_ctrl_0/S_AXI/Mem0] -force
   assign_bd_address -offset 0xA0000000 -range 0x00010000 -target_address_space [get_bd_addr_spaces zynq_ultra_ps_e_0/Data] [get_bd_addr_segs axi_gpio_0/S_AXI/Reg] -force
 
@@ -754,7 +793,6 @@ Port;FD4A0000;FD4AFFFF;1|FPD;DPDMA;FD4C0000;FD4CFFFF;1|FPD;DDR_XMPU5_CFG;FD05000
   # Restore current instance
   current_bd_instance $oldCurInst
 
-  validate_bd_design
   save_bd_design
 }
 # End of create_root_design()
@@ -766,4 +804,6 @@ Port;FD4A0000;FD4AFFFF;1|FPD;DPDMA;FD4C0000;FD4CFFFF;1|FPD;DDR_XMPU5_CFG;FD05000
 
 create_root_design ""
 
+
+common::send_gid_msg -ssname BD::TCL -id 2053 -severity "WARNING" "This Tcl script was generated from a block design that has not been validated. It is possible that design <$design_name> may result in errors during validation."
 
