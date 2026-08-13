@@ -1,20 +1,27 @@
 # --------------------------------------------------------------------------- #
 # @brief: PS (Zynq UltraScale+ MPSoC) and clocking cell configuration.
 #
-# PLACEHOLDER - do not use as-is.
+# PLACEHOLDER - currently creates NO cells, so bd_kria260 comes up empty.
+# This lets `make project` + `make gui` succeed so you can build the real
+# PS by hand in the IP integrator, instead of erroring out before you ever
+# reach the GUI.
 #
 # How to fill this in for real:
-#   1. Open Vivado, create/open this project (board_part already resolves
-#      to the Kria KR260 SOM via module.tcl::doOnCreate).
-#   2. Create a block design, add a "Zynq UltraScale+ MPSoC" IP.
+#   1. `make cfgFile=<yours> project` then `make cfgFile=<yours> gui` -
+#      the bd_kria260 block design already exists (empty) in the opened
+#      project's Sources tab.
+#   2. Open bd_kria260, add a "Zynq UltraScale+ MPSoC" IP.
 #   3. Click "Run Block Automation" and apply the board preset - this fills
 #      in correct MIO muxing, DDR controller, and default clocking for the
 #      real K26 SOM instead of guessed values.
 #   4. Add/configure any additional clocking wizard or reset cells you need.
-#   5. File > Export > Export Block Design... > Export as Tcl, and paste the
+#   5. Validate + save the block design (Ctrl+S).
+#   6. File > Export > Export Block Design... > Export as Tcl, and paste the
 #      resulting `CONFIG.*` property lists and `create_bd_cell` calls in
 #      here, following the structure below (see fpgafw/mod/bsp/bsp_fmc1z7io
-#      tcl/bd_ps_cell.tcl for the equivalent Zynq-7000 pattern).
+#      tcl/bd_ps_cell.tcl for the equivalent Zynq-7000 pattern), replacing
+#      the printWarning calls at the bottom of this file.
+#   7. Re-run `make project` to confirm it rebuilds the same BD from Tcl.
 # --------------------------------------------------------------------------- #
 
 variable Config
@@ -30,4 +37,5 @@ variable Config
 # apply_bd_automation -rule xilinx.com:bd_rule:zynq_ultra_ps_e \
 #   -config {apply_board_preset "1"} [get_bd_cells zynq_ultra_ps_e_0]
 
-error "bd_ps_cell.tcl is a placeholder - export a real PS configuration from Vivado before building."
+::fwk::printWarning "bd_ps_cell.tcl is still a placeholder - bd_kria260 will be created EMPTY."
+::fwk::printWarning "Add the PS by hand in the GUI (Tools > Create Block Design already done for you), then export it back into this file."
