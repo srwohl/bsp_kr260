@@ -30,6 +30,10 @@ proc doOnInit {} {
 
   addConfigAsHdl pkg_bsp_config
 
+  # make_wrapper always names the wrapper "<design_name>_wrapper" - this is
+  # deterministic and known ahead of doOnCreate actually building the BD.
+  setTop "kria_starter_kit_wrapper"
+
   if { $::fwk::ToolType == "vivado"} {
     # Point Vivado at the board files bundled in this module (only needed if
     # the Kria board files are not already installed system-wide alongside
