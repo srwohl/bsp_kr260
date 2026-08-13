@@ -1,0 +1,67 @@
+# --------------------------------------------------------------------------- #
+# @brief: Module Tcl for the Kria KR260 Board Support Package (BSP).
+#
+# Notes:
+#   - Mirrors the structure of fpgafw/mod/bsp/bsp_fmc1z7io.
+#   - The Zynq UltraScale+ MPSoC PS configuration in tcl/bd_ps_cell.tcl is a
+#     PLACEHOLDER. It must be replaced with a real IP integrator export
+#     (File > Export Block Design > Export as Tcl, after applying the Kria
+#     board preset to the zynq_ultra_ps_e IP) before this module will produce
+#     working hardware.
+# --------------------------------------------------------------------------- #
+
+setName "bsp_kria260"                     ; # Name of the module
+
+# --- Default configuration parameters (used as fallback if not specified in module declaration). ---
+setConfig CFG_FPGA_DEVICE "xck26"          ; # K26 SOM device.
+setConfig CFG_FPGA_PACKAGE "sfvc784"       ; # Package.
+setConfig CFG_FPGA_SPEED_GRADE "2LV"       ; # Speed grade.
+setConfig CFG_BOARD_PART "xilinx.com:kr260_som:part0:1.1" ; # TODO: confirm against your installed board-file version.
+setConfig CFG_TOOL_VERSION "2024.2"        ; # Vivado version target.
+
+proc doOnInit {} {
+  variable Config
+  variable TclPath
+
+  addConfigAsHdl pkg_bsp_config
+
+  if { $::fwk::ToolType == "vivado"} {
+    # Point Vivado at the board files bundled in this module (only needed if
+    # the Kria board files are not already installed system-wide alongside
+    # Vivado, e.g. under a "board_files" tree fetched from Xilinx/AMD).
+    set_param board.repoPaths [list [file normalize $TclPath/../doc/board_files] ]
+  }
+
+  # TODO: addSource / addTemplate calls for src/fw/hdl once the BSP wrapper
+  # VHDL exists (see src/fw/hdl placeholder).
+
+  # TODO: addAddressSpace for a bsp_kria260_reg.rdl once a register map is
+  # needed for child modules attached to this BSP.
+}
+
+proc doOnCreate {} {
+  switch $::fwk::ToolType {
+    vivado {
+      variable Config
+      variable TclPath
+
+      set CurrentPart "[getConfig CFG_FPGA_DEVICE]-[getConfig CFG_FPGA_PACKAGE]-[getConfig CFG_FPGA_SPEED_GRADE]-c"
+      set_property part            $CurrentPart [current_project]
+      set_property target_language VHDL         [current_project]
+      set_property default_lib     defaultlib   [current_project]
+
+      # Board part gives you the Kria SOM's PS pinout/DDR/etc for free -
+      # no hand-written physical XDC needed for PS-side pins.
+      set_property board_part [getConfig CFG_BOARD_PART] [current_project]
+
+      if { [getConfig CFG_TOOL_VERSION] == "2024.2" } {
+        source -notrace ./bd_bsp.tcl
+      } else {
+        ::fwk::printWarning "This BSP has only been tested with Vivado 2024.2."
+      }
+    }
+    default {
+      ::fwk::printWarning "This module only supports the Vivado (ToolType) flow"
+    }
+  }
+}

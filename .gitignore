@@ -1,0 +1,4 @@
+# Ignore Vivado journal/log/cache artifacts that can land under tcl/
+/tcl/.Xil
+*.jou
+*.log
