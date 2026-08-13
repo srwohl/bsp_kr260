@@ -41,6 +41,12 @@ proc doOnInit {} {
     set_param board.repoPaths [list [file normalize $TclPath/../doc/board_files] ]
   }
 
+  if { $::fwk::ToolType == "vivado"} {
+    # fan_en_b is a bare port (not board-interface-connected), so it needs
+    # a manual pin/IOSTANDARD constraint - see the file's header for why.
+    addSource [dict create File "${::fwk::SrcPath}/bsp_kria260/src/fw/cstr/default.xdc" Type xdc]
+  }
+
   # TODO: addSource / addTemplate calls for src/fw/hdl once the BSP wrapper
   # VHDL exists (see src/fw/hdl placeholder).
 
