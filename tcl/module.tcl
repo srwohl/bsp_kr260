@@ -16,13 +16,14 @@ setName "bsp_kria260"                     ; # Name of the module
 setConfig CFG_FPGA_DEVICE "xck26"          ; # K26 SOM device.
 setConfig CFG_FPGA_PACKAGE "sfvc784"       ; # Package.
 setConfig CFG_FPGA_SPEED_GRADE "2LV"       ; # Speed grade.
-# TODO: verify exact string + version against your Vivado install with:
-#   get_board_parts -filter {NAME =~ "*kr260*"}
-# in the Tcl console. This must be the combined SOM+carrier ("kr260"/
-# starter-kit) board, NOT the SOM-only "kr260_som" board - the SOM-only one
-# leaves board automation blind to the carrier's PMODs/RPi header/USB/etc,
-# so "Apply Board Preset" would only wire up PS/DDR, not carrier I/O.
-setConfig CFG_BOARD_PART "xilinx.com:kr260:part0:1.1"
+# There is no single combined "SOM+carrier" board_part for Kria. Vivado
+# models the SOM as the project's board_part, and the carrier is attached
+# separately via `board_connections`, matched by connector name. Confirmed
+# against AMD's own reference design (shipped with Vivado 2024.2):
+#   data/xhub/ced/XilinxCEDStore/ced/Xilinx/IPI/kria_starter_kit_design/run.tcl
+setConfig CFG_BOARD_PART       "xilinx.com:kr260_som:part0:1.1"
+setConfig CFG_BOARD_CONNECTIONS \
+  "som240_1_connector xilinx.com:kr260_carrier:som240_1_connector:* som240_2_connector xilinx.com:kr260_carrier:som240_2_connector:*"
 setConfig CFG_TOOL_VERSION "2024.2"        ; # Vivado version target.
 
 proc doOnInit {} {
@@ -57,8 +58,11 @@ proc doOnCreate {} {
       set_property default_lib     defaultlib   [current_project]
 
       # Board part gives you the Kria SOM's PS pinout/DDR/etc for free -
-      # no hand-written physical XDC needed for PS-side pins.
-      set_property board_part [getConfig CFG_BOARD_PART] [current_project]
+      # no hand-written physical XDC needed for PS-side pins. board_connections
+      # additionally attaches the carrier board's I/O (PMODs/RPi header/USB/
+      # etc) so "Apply Board Preset" on the PS sees the full SOM+carrier combo.
+      set_property board_part        [getConfig CFG_BOARD_PART]        [current_project]
+      set_property board_connections [getConfig CFG_BOARD_CONNECTIONS] [current_project]
 
       if { [getConfig CFG_TOOL_VERSION] == "2024.2" } {
         source -notrace ./bd_bsp.tcl
