@@ -8,7 +8,7 @@
 #     from Vivado's IP integrator - not a placeholder.
 # --------------------------------------------------------------------------- #
 
-setName "bsp_kria260"                     ; # Name of the module
+setName "bsp_kr260"                       ; # Name of the module
 
 # --- Default configuration parameters (used as fallback if not specified in module declaration). ---
 setConfig CFG_FPGA_DEVICE "xck26"          ; # K26 SOM device.
@@ -30,11 +30,11 @@ proc doOnInit {} {
 
   addConfigAsHdl pkg_bsp_config
 
-  # Design top. Not the block-design wrapper itself: bsp_kria260_top wraps it
+  # Design top. Not the block-design wrapper itself: bsp_kr260_top wraps it
   # and adapts its flat AXI4-Lite ports into the record types the DesyRDL
   # register file expects. The wrapper (named "<design_name>_wrapper" by
   # make_wrapper, deterministically) is instantiated inside it.
-  setTop "bsp_kria260_top"
+  setTop "bsp_kr260_top"
 
   if { $::fwk::ToolType == "vivado"} {
     # Point Vivado at the board files bundled in this module (only needed if
@@ -46,15 +46,15 @@ proc doOnInit {} {
   if { $::fwk::ToolType == "vivado"} {
     # fan_en_b is a bare port (not board-interface-connected), so it needs
     # a manual pin/IOSTANDARD constraint - see the file's header for why.
-    addSource [dict create File "${::fwk::SrcPath}/bsp_kria260/src/fw/cstr/default.xdc" Type xdc]
+    addSource [dict create File "${::fwk::SrcPath}/bsp_kr260/src/fw/cstr/default.xdc" Type xdc]
   }
 
-  # Design top (bsp_kria260_top.vhd). Library "" resolves to defaultlib, the
+  # Design top (bsp_kr260_top.vhd). Library "" resolves to defaultlib, the
   # same library the block-design wrapper is added to by bd_bsp.tcl and the
   # same one the app module uses, so "work" spans all of them.
-  addSource [dict create File "${::fwk::SrcPath}/bsp_kria260/src/fw/hdl/*.vhd" Type vhdl Library ""]
+  addSource [dict create File "${::fwk::SrcPath}/bsp_kr260/src/fw/hdl/*.vhd" Type vhdl Library ""]
 
-  # TODO: addAddressSpace for a bsp_kria260_reg.rdl once the BSP itself needs
+  # TODO: addAddressSpace for a bsp_kr260_reg.rdl once the BSP itself needs
   # registers. The application's map is attached from tcl/project.tcl.
 }
 

@@ -29,5 +29,5 @@ Add as a submodule of a project's `src/hw/`, then in that project's
 `tcl/project.tcl`:
 
 ```tcl
-addModule [dict create InstanceName BSP File "${::fwk::SrcPath}/bsp_kria260/tcl/module.tcl"]
+addModule [dict create InstanceName BSP File "${::fwk::SrcPath}/bsp_kr260/tcl/module.tcl"]
 ```
