@@ -30,9 +30,11 @@ proc doOnInit {} {
 
   addConfigAsHdl pkg_bsp_config
 
-  # make_wrapper always names the wrapper "<design_name>_wrapper" - this is
-  # deterministic and known ahead of doOnCreate actually building the BD.
-  setTop "kria_starter_kit_wrapper"
+  # Design top. Not the block-design wrapper itself: bsp_kria260_top wraps it
+  # and adapts its flat AXI4-Lite ports into the record types the DesyRDL
+  # register file expects. The wrapper (named "<design_name>_wrapper" by
+  # make_wrapper, deterministically) is instantiated inside it.
+  setTop "bsp_kria260_top"
 
   if { $::fwk::ToolType == "vivado"} {
     # Point Vivado at the board files bundled in this module (only needed if
@@ -47,11 +49,13 @@ proc doOnInit {} {
     addSource [dict create File "${::fwk::SrcPath}/bsp_kria260/src/fw/cstr/default.xdc" Type xdc]
   }
 
-  # TODO: addSource / addTemplate calls for src/fw/hdl once the BSP wrapper
-  # VHDL exists (see src/fw/hdl placeholder).
+  # Design top (bsp_kria260_top.vhd). Library "" resolves to defaultlib, the
+  # same library the block-design wrapper is added to by bd_bsp.tcl and the
+  # same one the app module uses, so "work" spans all of them.
+  addSource [dict create File "${::fwk::SrcPath}/bsp_kria260/src/fw/hdl/*.vhd" Type vhdl Library ""]
 
-  # TODO: addAddressSpace for a bsp_kria260_reg.rdl once a register map is
-  # needed for child modules attached to this BSP.
+  # TODO: addAddressSpace for a bsp_kria260_reg.rdl once the BSP itself needs
+  # registers. The application's map is attached from tcl/project.tcl.
 }
 
 proc doOnCreate {} {
